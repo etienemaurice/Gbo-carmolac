@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gráfico de Balanceamento Operacional - GBO</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <style>
+        :root {
+            --color-bg-primary: #0f172a;
+            --color-bg-secondary: #1e293b;
+            --color-text-primary: #f1f5f9;
+            --color-text-secondary: #cbd5e1;
+            --color-primary: #38bdf8;
+            --color-success: #22c55e;
+            --color-warning: #eab308;
+            --color-danger: #ef4444;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background-color: var(--color-bg-primary);
+            color: var(--color-text-primary);
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 2rem;
+            color: var(--color-primary);
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .panel {
+            background-color: var(--color-bg-secondary);
+            border-radius: 12px;
+            padding: 25px;
+            border: 1px solid rgba(56, 189, 248, 0.2);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--color-text-primary);
+            font-size: 14px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            border-radius: 6px;
+            background-color: rgba(15, 23, 42, 0.5);
+            color: var(--color-text-primary);
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.1);
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 25px;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background-color: var(--color-primary);
+            color: #0f172a;
+        }
+
+        .btn-primary:hover {
+            background-color: #0ea5e9;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background-color: transparent;
+            color: var(--color-primary);
+            border: 2px solid var(--color-primary);
+        }
+
+        .btn-secondary:hover {
+            background-color: rgba(56, 189, 248, 0.1);
+        }
+
+        .table-activities {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 13px;
+        }
+
+        .table-activities th {
+            background-color: rgba(56, 189, 248, 0.1);
+            padding: 12px;
+            text-align: left;
+            border-bottom: 2px solid var(--color-primary);
+            font-weight: 600;
+        }
+
+        .table-activities td {
+            padding: 12px;
+            border-bottom: 1px solid rgba(56, 189, 248, 0.1);
+        }
+
+        .table-activities tr:hover {
+            background-color: rgba(56, 189, 248, 0.05);
+        }
+
+        .remove-btn {
+            background-color: var(--color-danger);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .remove-btn:hover {
+            background-color: #dc2626;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-top: 25px;
+            margin-bottom: 15px;
+            color: var(--color-primary);
+            border-bottom: 2px solid rgba(56, 189, 248, 0.2);
+            padding-bottom: 10px;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .metric-card {
+            background-color: rgba(56, 189, 248, 0.1);
+            border-left: 4px solid var(--color-primary);
+            padding: 15px;
+            border-radius: 6px;
+        }
+
+        .metric-label {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+        }
+
+        .metric-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--color-primary);
+        }
+
+        .unit {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            margin-left: 5px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 450px;
+            background-color: var(--color-bg-secondary);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(56, 189, 248, 0.2);
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .info-box {
+            background-color: rgba(34, 197, 94, 0.1);
+            border-left: 4px solid var(--color-success);
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 15px;
+            font-size: 13px;
+            color: var(--color-text-secondary);
+        }
+
+        .warning-box {
+            background-color: rgba(239, 68, 68, 0.1);
+            border-left: 4px solid var(--color-danger);
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 15px;
+            font-size: 13px;
+            color: #fca5a5;
+        }
+
+        @media (max-width: 1024px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+        }
+
+        .add-activity-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr auto;
+            gap: 12px;
+            align-items: flex-end;
+        }
+
+        .add-activity-form input {
+            margin-bottom: 0;
+        }
+
+        .add-activity-form button {
+            padding: 12px 20px;
+        }
+
+        @media (max-width: 768px) {
+            .add-activity-form {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 CARMOLAC - Gráfico de Balanceamento Operacional (GBO)</h1>
+
+        <div class="content">
+            <!-- Painel de Configuração -->
+            <div class="panel">
+                <div class="section-title">⚙️ Configuração</div>
+
+                <div class="form-group">
+                    <label for="demanda">Demanda Diária (unidades)</label>
+                    <input type="number" id="demanda" value="100" min="1" step="1">
+                </div>
+
+                <div class="form-group">
+                    <label for="tempoDisponivel">Tempo Disponível (minutos/turno)</label>
+                    <input type="number" id="tempoDisponivel" value="480" min="1" step="1">
+                </div>
+
+                <div class="metrics">
+                    <div class="metric-card">
+                        <div class="metric-label">Takt Time</div>
+                        <div class="metric-value"><span id="taktTime">4.80</span><span class="unit">s</span></div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Postos Needed</div>
+                        <div class="metric-value"><span id="postosNecessarios">0</span><span class="unit">un</span></div>
+                    </div>
+                </div>
+
+                <div class="section-title">📋 Atividades</div>
+
+                <div class="add-activity-form">
+                    <input type="text" id="nomeAtividade" placeholder="Nome da atividade">
+                    <input type="number" id="tempoAtividade" placeholder="Tempo (seg)" min="0.1" step="0.1">
+                    <select id="postoAtividade">
+                        <option value="1">Posto 1</option>
+                        <option value="2">Posto 2</option>
+                        <option value="3">Posto 3</option>
+                        <option value="4">Posto 4</option>
+                        <option value="5">Posto 5</option>
+                    </select>
+                    <button class="btn-primary" onclick="adicionarAtividade()">Adicionar</button>
+                </div>
+
+                <div id="infoAtividades" class="info-box" style="display: none;">
+                    Clique em "Gerar Gráfico" para visualizar o balanceamento
+                </div>
+
+                <table class="table-activities" id="tabelaAtividades">
+                    <thead>
+                        <tr>
+                            <th>Atividade</th>
+                            <th>Tempo (s)</th>
+                            <th>Posto</th>
+                            <th>Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody id="corpoTabela">
+                    </tbody>
+                </table>
+
+                <div class="button-group">
+                    <button class="btn-primary" onclick="gerarGrafico()">Gerar Gráfico GBO</button>
+                    <button class="btn-secondary" onclick="limparDados()">Limpar Tudo</button>
+                </div>
+            </div>
+
+            <!-- Painel de Gráfico -->
+            <div class="panel">
+                <div class="section-title">📈 Balanceamento de Operações</div>
+                <div class="chart-container">
+                    <canvas id="graficoGBO"></canvas>
+                </div>
+                <div id="analiseGBO" style="margin-top: 20px; font-size: 13px;"></div>
+            </div>
+        </div>
+
+        <!-- Legenda e Explicação -->
+        <div class="panel full-width">
+            <div class="section-title">📚 Interpretação do Gráfico GBO</div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; font-size: 13px;">
+                <div>
+                    <strong style="color: var(--color-primary);">🔵 Azul (Tempo Produtivo)</strong><br>
+                    Tempo efetivo gasto na operação. Quanto maior, mais ativo o posto.
+                </div>
+                <div>
+                    <strong style="color: var(--color-warning);">🟡 Amarelo (Tempo Ocioso)</strong><br>
+                    Tempo disponível não utilizado. Oportunidade de realocação de tarefas.
+                </div>
+                <div>
+                    <strong style="color: var(--color-success);">🟢 Verde (Balanceado)</strong><br>
+                    Cargas próximas ao Takt Time. Distribuição eficiente de trabalho.
+                </div>
+                <div>
+                    <strong style="color: var(--color-danger);">🔴 Vermelho (Crítico)</strong><br>
+                    Carga maior que Takt Time. Gargalo na operação.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let atividades = [];
+        let grafico = null;
+
+        function calcularTaktTime() {
+            const demanda = parseFloat(document.getElementById('demanda').value) || 0;
+            const tempoDisponivel = parseFloat(document.getElementById('tempoDisponivel').value) || 0;
+
+            if (demanda > 0 && tempoDisponivel > 0) {
+                const taktTimeMinutos = tempoDisponivel / demanda;
+                const taktTimeSegundos = taktTimeMinutos * 60;
+                document.getElementById('taktTime').textContent = taktTimeSegundos.toFixed(2);
+                return taktTimeSegundos;
+            }
+            return 0;
+        }
+
+        function adicionarAtividade() {
+            const nome = document.getElementById('nomeAtividade').value.trim();
+            const tempo = parseFloat(document.getElementById('tempoAtividade').value);
+            const posto = parseInt(document.getElementById('postoAtividade').value);
+
+            if (!nome || !tempo || tempo <= 0) {
+                alert('Preencha todos os campos corretamente');
+                return;
+            }
+
+            atividades.push({ nome, tempo, posto });
+
+            document.getElementById('nomeAtividade').value = '';
+            document.getElementById('tempoAtividade').value = '';
+            document.getElementById('postoAtividade').value = '1';
+
+            atualizarTabela();
+            document.getElementById('infoAtividades').style.display = 'block';
+        }
+
+        function removerAtividade(index) {
+            atividades.splice(index, 1);
+            atualizarTabela();
+        }
+
+        function atualizarTabela() {
+            const corpo = document.getElementById('corpoTabela');
+            corpo.innerHTML = '';
+
+            atividades.forEach((ativ, index) => {
+                const linha = `
+                    <tr>
+                        <td>${ativ.nome}</td>
+                        <td>${ativ.tempo.toFixed(2)}</td>
+                        <td>Posto ${ativ.posto}</td>
+                        <td><button class="remove-btn" onclick="removerAtividade(${index})">Remover</button></td>
+                    </tr>
+                `;
+                corpo.innerHTML += linha;
+            });
+
+            if (atividades.length === 0) {
+                document.getElementById('infoAtividades').style.display = 'none';
+            }
+        }
+
+        function gerarGrafico() {
+            if (atividades.length === 0) {
+                alert('Adicione pelo menos uma atividade');
+                return;
+            }
+
+            const taktTime = calcularTaktTime();
+            const maxPosto = Math.max(...atividades.map(a => a.posto));
+
+            // Agrupar por posto
+            const postosData = {};
+            for (let i = 1; i <= maxPosto; i++) {
+                postosData[i] = {
+                    tempoTotal: 0,
+                    atividades: []
+                };
+            }
+
+            atividades.forEach(ativ => {
+                postosData[ativ.posto].tempoTotal += ativ.tempo;
+                postosData[ativ.posto].atividades.push(ativ.nome);
+            });
+
+            // Preparar dados para gráfico
+            const labels = Object.keys(postosData).map(p => `Posto ${p}`);
+            const tempos = Object.values(postosData).map(p => p.tempoTotal);
+            const ociosoData = tempos.map(t => Math.max(0, taktTime - t));
+
+            // Cores baseadas em balanceamento
+            const colors = tempos.map(t => {
+                if (t > taktTime * 1.1) return 'rgb(239, 68, 68)'; // Vermelho - crítico
+                if (t > taktTime * 0.9) return 'rgb(34, 197, 94)'; // Verde - bom
+                if (t > taktTime * 0.5) return 'rgb(59, 130, 246)'; // Azul
+                return 'rgb(107, 114, 128)'; // Cinza - pouco utilizado
+            });
+
+            // Destruir gráfico anterior
+            if (grafico) {
+                grafico.destroy();
+            }
+
+            const ctx = document.getElementById('graficoGBO').getContext('2d');
+            grafico = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Tempo Produtivo (s)',
+                            data: tempos,
+                            backgroundColor: colors,
+                            borderColor: 'rgba(56, 189, 248, 0.5)',
+                            borderWidth: 2,
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Tempo Ocioso (s)',
+                            data: ociosoData,
+                            backgroundColor: 'rgba(235, 245, 50, 0.3)',
+                            borderColor: 'rgba(235, 245, 50, 0.5)',
+                            borderWidth: 2,
+                            borderRadius: 6,
+                            stack: 'balanceamento'
+                        }
+                    ]
+                },
+                options: {
+                    indexAxis: 'x',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#f1f5f9', font: { size: 12 } }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                            titleColor: '#38bdf8',
+                            bodyColor: '#cbd5e1',
+                            borderColor: '#38bdf8',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.parsed.y.toFixed(2) + 's';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            stacked: true,
+                            ticks: { color: '#cbd5e1' },
+                            grid: { color: 'rgba(56, 189, 248, 0.1)' },
+                            beginAtZero: true,
+                            title: { display: true, text: 'Tempo (segundos)', color: '#f1f5f9' }
+                        },
+                        x: {
+                            stacked: true,
+                            ticks: { color: '#cbd5e1' },
+                            grid: { color: 'rgba(56, 189, 248, 0.1)' }
+                        }
+                    }
+                }
+            });
+
+            // Análise
+            gerarAnalise(postosData, taktTime);
+
+            // Calcular postos necessários
+            const tempoTotalAtvs = atividades.reduce((sum, a) => sum + a.tempo, 0);
+            const postosNeeded = Math.ceil(tempoTotalAtvs / taktTime);
+            document.getElementById('postosNecessarios').textContent = postosNeeded;
+        }
+
+        function gerarAnalise(postosData, taktTime) {
+            let html = '<strong style="color: var(--color-primary);">📊 Análise do Balanceamento:</strong><br><br>';
+
+            let hayGargalos = false;
+            let hayOcioso = false;
+
+            Object.keys(postosData).forEach(posto => {
+                const tempoTotal = postosData[posto].tempoTotal;
+                const percentualTakt = (tempoTotal / taktTime * 100).toFixed(1);
+                const ocioso = Math.max(0, taktTime - tempoTotal).toFixed(2);
+
+                if (tempoTotal > taktTime * 1.1) {
+                    html += `<div class="warning-box">⚠️ <strong>Posto ${posto}</strong>: ${tempoTotal.toFixed(2)}s (${percentualTakt}% do Takt) - GARGALO</div>`;
+                    hayGargalos = true;
+                } else if (tempoTotal > taktTime * 0.9) {
+                    html += `<div class="info-box">✅ <strong>Posto ${posto}</strong>: ${tempoTotal.toFixed(2)}s (${percentualTakt}% do Takt) - BEM BALANCEADO</div>`;
+                } else if (tempoTotal > taktTime * 0.5) {
+                    html += `<div class="info-box">ℹ️ <strong>Posto ${posto}</strong>: ${tempoTotal.toFixed(2)}s (${percentualTakt}% do Takt) - Capacidade ociosa: ${ocioso}s</div>`;
+                    hayOcioso = true;
+                }
+            });
+
+            if (hayGargalos) {
+                html += '<div class="warning-box" style="margin-top: 15px;"><strong>⚠️ Recomendação:</strong> Há gargalos na produção. Considere realocação de tarefas ou aumento de postos.</div>';
+            }
+
+            if (hayOcioso) {
+                html += '<div class="info-box" style="margin-top: 15px;"><strong>💡 Sugestão:</strong> Há postos com capacidade ociosa. Verifique possibilidades de realocação de atividades.</div>';
+            }
+
+            document.getElementById('analiseGBO').innerHTML = html;
+        }
+
+        function limparDados() {
+            if (confirm('Tem certeza que deseja limpar todos os dados?')) {
+                atividades = [];
+                atualizarTabela();
+                document.getElementById('infoAtividades').style.display = 'none';
+                document.getElementById('analiseGBO').innerHTML = '';
+                if (grafico) {
+                    grafico.destroy();
+                    grafico = null;
+                }
+            }
+        }
+
+        // Inicializar
+        document.getElementById('demanda').addEventListener('change', calcularTaktTime);
+        document.getElementById('tempoDisponivel').addEventListener('change', calcularTaktTime);
+        document.addEventListener('DOMContentLoaded', calcularTaktTime);
+    </script>
+</body>
+</html>
